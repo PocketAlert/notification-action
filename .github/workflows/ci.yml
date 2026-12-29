@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+
+  action:
+    name: Run the action on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      POCKETALERT_BASE_URL: http://127.0.0.1:8787
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the mock API
+        shell: bash
+        run: |
+          nohup node test/mock-server.js 8787 > "$RUNNER_TEMP/mock.log" 2>&1 &
+          for _ in $(seq 50); do curl -s "$POCKETALERT_BASE_URL" > /dev/null && exit 0; sleep 0.2; done
+          cat "$RUNNER_TEMP/mock.log"; exit 1
+      - id: send
+        uses: ./
+        with:
+          token: test
+          title: Build finished
+          message: All checks passed
+          actions: |
+            view:Open run:${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - id: ask
+        uses: ./
+        with:
+          token: test
+          question: Deploy to production?
+      - name: Check the outputs
+        shell: bash
+        run: |
+          test "${{ steps.send.outputs.message_id }}" = m1
+          test "${{ steps.ask.outputs.answer }}" = approve

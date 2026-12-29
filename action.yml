@@ -1,30 +1,87 @@
 name: 'Pocket Alert Push Notification'
-description: 'Send push notifications to Android and iOS mobile devices using Pocket Alert from GitHub Actions'
+description: 'Send push notifications to your phone from GitHub Actions, or ask for an approval and wait for the answer'
 author: 'Pocket Alert Team'
 branding:
   icon: 'bell'
   color: 'purple'
 inputs:
   token:
-    description: 'Pocket Alert API token for authentication'
+    description: 'Pocket Alert API key'
     required: true
   title:
-    description: 'Notification title'
-    required: true
+    description: 'Notification title. Required unless `question` is set'
+    required: false
   message:
-    description: 'Notification message content'
-    required: true
+    description: 'Notification text. Required unless `question` is set'
+    required: false
   application_id:
-    description: 'Pocket Alert application ID (optional)'
+    description: 'Application ID'
     required: false
   device_id:
-    description: 'Pocket Alert device ID (optional, sends to all devices if not provided)'
+    description: 'Device ID. Default: every device'
+    required: false
+  level:
+    description: 'silent, low, default, high or critical (or -2 to 2)'
+    required: false
+  actions:
+    description: 'Up to 3 buttons, one `type:label:value` per line, or a JSON array'
+    required: false
+  image:
+    description: 'Image URL or a path to a file in the workspace (paid plans)'
+    required: false
+  send_at:
+    description: 'Deliver at this time: RFC 3339, Unix seconds, or YYYY-MM-DD HH:MM in the account timezone'
+    required: false
+  delay:
+    description: 'Deliver after a delay: 30m, 2h, 1d or seconds'
+    required: false
+  fail_on_error:
+    description: 'Set to false to keep the job green when a notification cannot be sent. Questions always fail'
+    required: false
+    default: 'true'
+  question:
+    description: 'Ask this on the phone and wait for the answer instead of sending a notification'
+    required: false
+  details:
+    description: 'Text under the question'
+    required: false
+  options:
+    description: 'Up to 3 answers, one per line or comma-separated, or a JSON array. Default: Approve and Deny'
+    required: false
+  allow_text:
+    description: 'Set to true to add a text reply field. It takes the place of one option'
+    required: false
+    default: 'false'
+  text_placeholder:
+    description: 'Hint in the text reply field'
+    required: false
+  default_answer:
+    description: 'Option that applies if nobody answers in time'
+    required: false
+  timeout:
+    description: 'How long to wait for the answer: 30s to 24h'
+    required: false
+    default: '10m'
+  continue_on:
+    description: 'Answers that let the job continue, one per line or comma-separated, or `any`. Default: the first option'
     required: false
 outputs:
-  response:
-    description: 'API response from Pocket Alert'
   success:
-    description: 'Whether the notification was sent successfully'
+    description: 'true if the notification was sent, or the answer lets the job continue'
+  response:
+    description: 'API response as a JSON-encoded string'
+  message_id:
+    description: 'ID of the message'
+  scheduled:
+    description: 'true if the message will be delivered later'
+  deliver_at:
+    description: 'Delivery time of a scheduled message, RFC 3339 in UTC'
+  status:
+    description: 'Question status: answered, expired or cancelled'
+  answer:
+    description: 'ID of the chosen option'
+  answer_text:
+    description: 'Text reply'
 runs:
-  using: 'node20'
+  using: 'node24'
   main: 'index.js'
