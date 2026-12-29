@@ -176,6 +176,15 @@ describe('questions', { concurrency: true }, () => {
     assert.ok(!('answer' in result.outputs));
   });
 
+  test('texts cannot smuggle workflow commands into the log', async (t) => {
+    const evil = 'Deploy?\r\n::stop-commands::x\n##[add-mask]y';
+    const reply = answering({ status: 'answered', answer: { option: 'approve', label: evil, text: null } });
+    const result = await run(t, { question: evil }, reply);
+    assert.equal(result.code, 0, result.log);
+    assert.equal(result.calls[0].json.question, evil);
+    assert.doesNotMatch(result.log, /^\s*::|##\[/m);
+  });
+
   test('polling survives a server error', async (t) => {
     const result = await run(t, { question: 'Deploy?' }, (call, calls) =>
       calls.length === 2

@@ -49,6 +49,9 @@ function setOutput(name, value) {
   appendFileSync(process.env.GITHUB_OUTPUT, `${name}<<${delimiter}\n${value}\n${delimiter}\n`);
 }
 
+/** Text from outside must not reach the runner as a workflow command (`::name::` or `##[name]`). */
+const printable = (text) => String(text).replace(/[\r\n]+/g, ' ').replaceAll('##[', '## [');
+
 function annotate(level, message) {
   const escaped = message.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
   console.log(`::${level}::${escaped}`);
@@ -109,7 +112,7 @@ async function send({ token, payload, image }) {
   if (['critical', 'max', 'urgent', '2'].includes(payload.level?.toLowerCase()) && result.priority === 1) {
     annotate('warning', 'Critical alerts need a paid plan, so the notification was sent as high.');
   }
-  console.log(result.scheduled ? `Scheduled for ${result.deliver_at_utc}` : 'Notification sent');
+  console.log(result.scheduled ? `Scheduled for ${printable(result.deliver_at_utc)}` : 'Notification sent');
   setOutput('success', true);
 }
 
@@ -161,7 +164,7 @@ async function waitForAnswer(token, created, timeoutSeconds) {
 
 async function ask({ token, payload, continueOn }) {
   const created = JSON.parse(await request(token, 'POST', '/v1/ask', { json: payload }));
-  console.log(`Waiting for an answer: ${payload.question}`);
+  console.log(`Waiting for an answer: ${printable(payload.question)}`);
   const question = await waitForAnswer(token, created, payload.timeout);
   const { answer, status } = question;
 
@@ -180,7 +183,7 @@ async function ask({ token, payload, continueOn }) {
   if (continueOn !== 'any' && !continueOn.includes(answer.option)) {
     throw new Error(`Stopped by the answer: ${label}${suffix}`);
   }
-  console.log(`Answer: ${label}${suffix}`);
+  console.log(`Answer: ${printable(label)}${suffix}`);
   setOutput('success', true);
 }
 

@@ -30,6 +30,7 @@ Workflows written for 1.0.0 keep working without changes.
 ### Security
 
 - Redirects are no longer followed, so the API key cannot reach another host.
+- Texts printed to the job log can no longer carry workflow commands.
 
 ## [1.0.0]
 
